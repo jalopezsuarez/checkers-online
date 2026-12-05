@@ -62,6 +62,12 @@ body {
   overflow: hidden;
 }
 
+/* Installed on iOS with a translucent status bar, the page is laid out shorter than
+   the screen by the height of that bar, which cuts off the bottom. Give it back. */
+html {
+  min-height: calc(100% + env(safe-area-inset-top));
+}
+
 body {
   position: fixed;
   width: 100%;
