@@ -1,0 +1,739 @@
+/* Checkers Online
+   Written for iOS 12 and later: no flex gap, no inset, no aspect-ratio, no clamp(). */
+
+/* ---------- Appearance ---------------------------------------------------- */
+
+:root {
+  --step: 0.2s; /* one hop of a piece; keep in sync with STEP_MS in board.js */
+  --accent: #4f7fc6;
+  --online: #34c759;
+  --danger: #ff3b30;
+  --ink: #1d1d1f;   /* dark pieces */
+  --paper: #ffffff; /* light pieces */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+
+  --bg: #f2f2f0;
+  --fg: #1d1d1f;
+  --muted: #86868b;
+  --hairline: rgba(60, 60, 67, 0.14);
+  --glass: rgba(255, 255, 255, 0.58);
+  --glass-edge: rgba(255, 255, 255, 0.85);
+  --glass-shadow: 0 10px 34px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.06);
+  --sheet: rgba(244, 244, 246, 0.8);
+  --group: rgba(255, 255, 255, 0.72);
+  --control: rgba(118, 118, 128, 0.14);
+  --control-on: #ffffff;
+  --scrim: rgba(0, 0, 0, 0.22);
+}
+
+html[data-appearance="dark"] {
+  --bg: #161719;
+  --fg: #f5f5f7;
+  --muted: #98989f;
+  --hairline: rgba(235, 235, 245, 0.14);
+  --glass: rgba(72, 72, 78, 0.5);
+  --glass-edge: rgba(255, 255, 255, 0.16);
+  --glass-shadow: 0 10px 34px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --sheet: rgba(34, 34, 37, 0.8);
+  --group: rgba(255, 255, 255, 0.07);
+  --control: rgba(118, 118, 128, 0.28);
+  --control-on: rgba(255, 255, 255, 0.22);
+  --scrim: rgba(0, 0, 0, 0.45);
+}
+
+/* Board themes: plain light squares, hatched dark squares, and the highlight colour. */
+[data-board="mono"]  { --sq-light: #e9e9e7; --sq-dark: #e3e3e1; --sq-hatch: #9a9a9a; --mark: #4f7fc6; }
+[data-board="slate"] { --sq-light: #7e8b98; --sq-dark: #75818e; --sq-hatch: #2c373d; --mark: #a9d0ff; }
+[data-board="rose"]  { --sq-light: #dcc1d1; --sq-dark: #b85a4e; --sq-hatch: #7f3a34; --mark: #4f7fc6; }
+[data-board="ocean"] { --sq-light: #6ab6ce; --sq-dark: #4f76a8; --sq-hatch: #3d5a8a; --mark: #ffd75e; }
+[data-board="sun"]   { --sq-light: #dfdfdd; --sq-dark: #f2c531; --sq-hatch: #8a6d10; --mark: #3f9c9a; }
+
+/* ---------- Page ---------------------------------------------------------- */
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  position: fixed;
+  width: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.3 var(--font);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  transition: background-color 0.3s;
+}
+
+button,
+input {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:focus,
+input:focus {
+  outline: none;
+}
+
+h2,
+h3,
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- Stage: the board and its two captions ------------------------- */
+
+.stage {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.caption {
+  display: flex;
+  align-items: center;
+  width: var(--board-size);
+  height: 40px;
+  padding: 0 16px;
+}
+
+.caption__text {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: default;
+}
+
+.caption__text--quiet {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.caption__text.is-action {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.caption__text svg {
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+}
+
+.presence {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.5;
+}
+
+.presence.is-online {
+  background: var(--online);
+  opacity: 1;
+}
+
+/* The bar on the side of the player to move. */
+.frame {
+  position: relative;
+  padding: 11px 0;
+}
+
+.frame::before,
+.frame::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 5px;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.frame::before { top: 0; }
+.frame::after { bottom: 0; }
+.frame[data-turn="top"]::before,
+.frame[data-turn="bottom"]::after { opacity: 1; }
+
+/* ---------- Board --------------------------------------------------------- */
+
+.board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  width: var(--board-size);
+  height: var(--board-size);
+  background: var(--sq-light);
+  transition: background-color 0.3s;
+}
+
+.square {
+  position: relative;
+}
+
+.square--dark {
+  background-color: var(--sq-dark);
+  background-image: repeating-linear-gradient(45deg, var(--sq-hatch) 0, var(--sq-hatch) 1px, transparent 1px, transparent 4.5px);
+}
+
+/* Highlights are a tint over the square, so the hatching still shows through. */
+.square::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--mark);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.square--last::after { opacity: 0.3; }
+.square--selected::after { opacity: 0.5; }
+.square--target::after { opacity: 1; }
+.square--target { cursor: pointer; }
+.square--hint::after { -webkit-animation: hint 0.7s ease; animation: hint 0.7s ease; }
+
+@-webkit-keyframes hint {
+  40% { opacity: 0.6; }
+}
+
+@keyframes hint {
+  40% { opacity: 0.6; }
+}
+
+.pieces {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12.5%;
+  height: 12.5%;
+  transition: transform var(--step) ease-in-out, opacity 0.25s 0.1s;
+}
+
+.piece svg {
+  width: 100%;
+  height: 100%;
+  stroke: none;
+  transition: transform 0.3s 0.1s;
+}
+
+.piece--moving { z-index: 1; }
+.piece--captured { opacity: 0; }
+.piece--captured svg { transform: scale(0.6); }
+
+/* Sticker look: a white rim around every piece and a flat shadow under it. */
+.piece__shadow { fill: rgba(0, 0, 0, 0.22); }
+.piece__edge { fill: var(--paper); }
+.piece__body { stroke: var(--ink); stroke-width: 6; }
+.piece__ring { fill: none; stroke-width: 4.5; }
+.piece__crown { display: none; stroke-width: 5; }
+.piece--king .piece__ring { display: none; }
+.piece--king .piece__crown { display: block; }
+
+.piece--w .piece__body { fill: var(--paper); }
+.piece--w .piece__ring { stroke: var(--ink); }
+.piece--w .piece__crown { fill: var(--ink); stroke: var(--ink); }
+.piece--b .piece__body { fill: var(--ink); }
+.piece--b .piece__ring { stroke: var(--paper); }
+.piece--b .piece__crown { fill: var(--paper); stroke: var(--paper); }
+
+/* ---------- Glass --------------------------------------------------------- */
+
+.capsule,
+.sheet,
+.toast {
+  border: 1px solid var(--glass-edge);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+}
+
+/* ---------- Dock: the two capsule buttons --------------------------------- */
+
+.dock {
+  position: absolute;
+  right: 16px;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+}
+
+.capsule {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 46px;
+  margin-left: 10px;
+  padding: 0 18px 0 14px;
+  border-radius: 23px;
+  font-weight: 600;
+  transition: transform 0.15s;
+}
+
+.capsule:active {
+  transform: scale(0.95);
+}
+
+.capsule svg {
+  width: 20px;
+  height: 20px;
+  margin-right: 7px;
+}
+
+.capsule__badge {
+  position: absolute;
+  top: 9px;
+  left: 29px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+/* ---------- Sheets -------------------------------------------------------- */
+
+.overlay {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  overflow: hidden; /* the parked sheet must not make the page scrollable */
+  visibility: hidden;
+  transition: visibility 0s 0.35s;
+}
+
+.overlay.is-open {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.overlay__backdrop {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--scrim);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.overlay.is-open .overlay__backdrop {
+  opacity: 1;
+}
+
+.sheet {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: 88%;
+  padding: 8px 16px 24px;
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  border-width: 1px 0 0;
+  border-radius: 28px 28px 0 0;
+  background: var(--sheet);
+  transform: translateY(105%);
+  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+.overlay.is-open .sheet {
+  transform: none;
+}
+
+.sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 4px 4px;
+}
+
+.sheet__header h2 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sheet__label {
+  margin: 18px 16px 7px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.icon-button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  background: var(--control);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.icon-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.icon-button.is-armed {
+  width: auto;
+  padding: 0 12px;
+  background: var(--danger);
+  color: #fff;
+}
+
+/* Rounded lists, as in iOS settings. */
+.group {
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--group);
+}
+
+.sheet__label + .group {
+  margin-top: 0;
+}
+
+.group:empty::before {
+  content: attr(data-empty);
+  display: block;
+  padding: 18px 16px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 16px;
+  text-align: left;
+}
+
+.row + .row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 16px;
+  height: 1px;
+  background: var(--hairline);
+}
+
+.row--stacked {
+  display: block;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.row--stacked > strong {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.row--action {
+  justify-content: flex-start;
+  color: var(--accent);
+}
+
+.row--action > svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-right: 14px;
+}
+
+.row strong {
+  font-weight: 600;
+}
+
+.row small {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.row input {
+  flex: 1;
+  min-width: 0;
+  margin-left: 16px;
+  font-size: 16px; /* below 16px iOS zooms the page on focus */
+  text-align: right;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.row input::-webkit-input-placeholder { color: var(--muted); }
+.row input::placeholder { color: var(--muted); }
+
+/* A game in the list: tap to open, then share and delete. */
+.game {
+  padding: 0 10px 0 0;
+}
+
+.game__open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  min-height: 54px;
+  padding: 8px 8px 8px 16px;
+  text-align: left;
+}
+
+.game__mark {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 12px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.game.is-waiting-for-me .game__mark {
+  background: var(--accent);
+}
+
+.game__text {
+  min-width: 0;
+}
+
+.game__text strong,
+.game__text small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.game.is-current .game__text strong {
+  color: var(--accent);
+}
+
+.game .icon-button {
+  margin-left: 8px;
+}
+
+.segmented {
+  display: flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--control);
+}
+
+.segmented button {
+  flex: 1;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.2s;
+}
+
+.segmented button.is-on {
+  background: var(--control-on);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  font-weight: 600;
+}
+
+.segmented button:active {
+  background: var(--control-on);
+}
+
+.swatches {
+  display: flex;
+  justify-content: space-between;
+}
+
+.swatch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--sq-light);
+  box-shadow: 0 0 0 1px var(--hairline);
+  transition: box-shadow 0.2s;
+}
+
+.swatch.is-on {
+  box-shadow: 0 0 0 2px var(--group), 0 0 0 4.5px var(--accent);
+}
+
+/* ---------- Toast --------------------------------------------------------- */
+
+.toast {
+  position: absolute;
+  top: 16px;
+  top: max(16px, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 20;
+  max-width: 90%;
+  padding: 11px 18px;
+  border-radius: 22px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -12px);
+  transition: opacity 0.25s, transform 0.25s;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- Phones held sideways: the dock shrinks to two round buttons ---- */
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .caption {
+    padding: 0 2px;
+  }
+
+  .dock {
+    flex-direction: column;
+  }
+
+  .capsule {
+    justify-content: center;
+    width: 46px;
+    margin: 10px 0 0;
+    padding: 0;
+  }
+
+  .capsule svg {
+    margin: 0;
+  }
+
+  .capsule span {
+    display: none;
+  }
+
+  .capsule__badge {
+    left: 27px;
+  }
+}
+
+/* ---------- Wide screens: sheets become popovers above the dock ----------- */
+
+@media (min-width: 600px) and (min-height: 500px) {
+  .caption {
+    padding: 0 2px;
+  }
+
+  .dock {
+    z-index: 15; /* stays reachable while a popover is open */
+  }
+
+  .overlay__backdrop {
+    background: transparent;
+  }
+
+  .sheet {
+    right: 16px;
+    bottom: 74px;
+    left: auto;
+    width: 380px;
+    max-height: calc(100% - 100px);
+    padding: 8px 16px 18px;
+    border-width: 1px;
+    border-radius: 28px;
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+    transform-origin: 85% 100%;
+    transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.2s;
+  }
+
+  .overlay.is-open .sheet {
+    opacity: 1;
+  }
+}

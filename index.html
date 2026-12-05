@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Checkers Online</title>
+  <meta name="description" content="Damas online: invita a un amigo con un enlace o juega contra la IA.">
+  <meta name="theme-color" content="#f2f2f0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Checkers">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Checkers Online">
+  <meta property="og:description" content="Te invitan a una partida de damas. Abre el enlace para jugar.">
+  <meta property="og:image" content="https://jalopezsuarez.github.io/checkers-online/assets/cover.png">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/boot.js"></script>
+</head>
+<body>
+
+  <main class="stage">
+    <div class="caption">
+      <button type="button" class="caption__text" id="opponent"></button>
+    </div>
+    <div class="frame" id="frame">
+      <div class="board" id="board"></div>
+    </div>
+    <div class="caption">
+      <span class="caption__text caption__text--quiet" id="status" role="status"></span>
+    </div>
+  </main>
+
+  <nav class="dock">
+    <button type="button" class="capsule" data-open="games">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 4v16M4 12h16"/></svg>
+      <span data-i18n="games"></span>
+      <i class="capsule__badge" id="badge" hidden></i>
+    </button>
+    <button type="button" class="capsule" data-open="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>
+      <span data-i18n="settings"></span>
+    </button>
+  </nav>
+
+  <section class="overlay" id="games" aria-hidden="true">
+    <div class="overlay__backdrop" data-close></div>
+    <div class="sheet" role="dialog" aria-labelledby="games-title">
+      <header class="sheet__header">
+        <h2 id="games-title" data-i18n="games"></h2>
+        <button type="button" class="icon-button" data-close data-i18n-label="close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+        </button>
+      </header>
+
+      <h3 class="sheet__label" data-i18n="newGame"></h3>
+      <div class="group">
+        <button type="button" class="row row--action" id="new-online">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+          <span class="row__text">
+            <strong data-i18n="inviteFriend"></strong>
+            <small data-i18n="inviteHint"></small>
+          </span>
+        </button>
+        <div class="row row--stacked">
+          <strong data-i18n="againstAi"></strong>
+          <div class="segmented" id="levels">
+            <button type="button" data-level="easy" data-i18n="easy"></button>
+            <button type="button" data-level="medium" data-i18n="medium"></button>
+            <button type="button" data-level="hard" data-i18n="hard"></button>
+            <button type="button" data-level="expert" data-i18n="expert"></button>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="sheet__label" data-i18n="myGames"></h3>
+      <ul class="group" id="game-list"></ul>
+    </div>
+  </section>
+
+  <section class="overlay" id="settings" aria-hidden="true">
+    <div class="overlay__backdrop" data-close></div>
+    <div class="sheet" role="dialog" aria-labelledby="settings-title">
+      <header class="sheet__header">
+        <h2 id="settings-title" data-i18n="settings"></h2>
+        <button type="button" class="icon-button" data-close data-i18n-label="close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+        </button>
+      </header>
+
+      <div class="group">
+        <label class="row">
+          <strong data-i18n="alias"></strong>
+          <input type="text" id="alias" maxlength="20" autocomplete="nickname" autocapitalize="words"
+                 spellcheck="false" enterkeyhint="done" data-i18n-placeholder="aliasPlaceholder">
+        </label>
+        <div class="row">
+          <strong data-i18n="appearance"></strong>
+          <div class="segmented" id="appearance">
+            <button type="button" data-value="light" data-i18n="light"></button>
+            <button type="button" data-value="dark" data-i18n="dark"></button>
+          </div>
+        </div>
+        <div class="row row--stacked">
+          <strong data-i18n="boardTheme"></strong>
+          <div class="swatches" id="boards"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
