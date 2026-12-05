@@ -232,6 +232,13 @@ svg {
   position: relative;
 }
 
+/* Older iOS only delivers taps to elements it considers clickable. */
+@media (pointer: coarse) {
+  .square {
+    cursor: pointer;
+  }
+}
+
 .square--dark {
   background-color: var(--sq-dark);
   background-image: repeating-linear-gradient(45deg, var(--sq-hatch) 0, var(--sq-hatch) 1px, transparent 1px, transparent 4.5px);
