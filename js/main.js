@@ -26,7 +26,7 @@ function start() {
   translatePage();
   ui.init({
     newOnlineGame, newAiGame, openGame, shareGame, removeGame, refreshGames, rename, restyle,
-    invite: () => (store.currentGame() ? shareGame(store.currentGame().id) : ui.openSheet('games')),
+    invite: () => shareGame(store.currentGame().id),
   });
   ui.showSettings(store.settings());
   fitBoard();

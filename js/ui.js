@@ -12,7 +12,6 @@ const THEME_COLORS = { light: '#f2f2f0', dark: '#161719' };
 const ICONS = {
   share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M6 11.5H5.5A1.5 1.5 0 0 0 4 13v6a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-6a1.5 1.5 0 0 0-1.5-1.5H18"/></svg>',
   remove: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 4h4M7 7l.8 11.2A2 2 0 0 0 9.8 20h4.4a2 2 0 0 0 2-1.8L17 7M10.5 11v5M13.5 11v5"/></svg>',
-  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
 };
 
 const $ = (id) => document.getElementById(id);
@@ -74,9 +73,7 @@ export function showGame(game, connected) {
   rival.classList.remove('is-action');
 
   if (!game) {
-    rival.classList.add('is-action');
-    rival.innerHTML = ICONS.plus;
-    rival.appendChild(document.createTextNode(t('newGame')));
+    // an empty board: games are started from the Games sheet
   } else if (game.mode === 'online' && game.host && !game.players.b) {
     rival.classList.add('is-action');
     rival.innerHTML = ICONS.share;
@@ -220,7 +217,8 @@ export function showSettings(settings) {
   const root = document.documentElement;
   root.setAttribute('data-appearance', settings.appearance);
   root.setAttribute('data-board', settings.board);
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', THEME_COLORS[settings.appearance]);
+  setMeta('theme-color', THEME_COLORS[settings.appearance]);
+  setMeta('apple-mobile-web-app-status-bar-style', settings.appearance === 'dark' ? 'black-translucent' : 'default');
 
   $('alias').value = settings.alias;
   each('#appearance button', (button) => {
@@ -229,6 +227,11 @@ export function showSettings(settings) {
   each('#boards .swatch', (swatch) => {
     swatch.classList.toggle('is-on', swatch.getAttribute('data-value') === settings.board);
   });
+}
+
+// The status bar tags are created by boot.js; here they follow a change of appearance.
+function setMeta(name, content) {
+  document.querySelector('meta[name="' + name + '"]').setAttribute('content', content);
 }
 
 // Every swatch is a tiny 2×2 board painted with its own theme.
