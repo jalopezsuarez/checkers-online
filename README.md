@@ -70,5 +70,5 @@ En `localhost` el frontend usa automáticamente el backend local.
 ## Despliegue
 
 1. **Backend**: `cd worker && npx wrangler login && npm run deploy`.
-   Copia la dirección `https://checkers-online.<subdominio>.workers.dev` en `PRODUCTION_API` de `js/config.js`.
-2. **Frontend**: en GitHub, *Settings → Pages → Deploy from a branch → `main` / `(root)`*.
+   La dirección resultante (`https://checkers-online.jalopezsuarez.workers.dev`) va en `PRODUCTION_API` de `js/config.js`.
+2. **Frontend**: GitHub Pages sirve la rama `gh-pages` en <https://jalopezsuarez.github.io/checkers-online/>; publicar es subir `main` a esa rama (`git push origin main:gh-pages`).
