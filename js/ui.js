@@ -86,7 +86,6 @@ export function showGame(game, connected) {
   }
 
   $('status').textContent = game ? statusText(game, connected) : '';
-  $('frame').setAttribute('data-turn', !game || game.state.winner ? '' : game.state.turn === top ? 'top' : 'bottom');
 }
 
 // The name shown for the player sitting on a seat.
