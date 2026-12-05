@@ -140,7 +140,7 @@ function takeInvitation() {
 // Called by the board when I complete a move.
 function play(move) {
   const game = store.currentGame();
-  store.updateGame(game.id, { state: applyMove(game.state, move) });
+  store.updateGame(game.id, { state: applyMove(game.state, move), playedAt: Date.now() });
   if (link) link.move(move);
   show();
   think(move.path.length);
@@ -152,7 +152,8 @@ function think(hops) {
   const game = store.currentGame();
   if (!game || game.mode !== 'ai' || game.state.winner || game.state.turn === game.me) return;
   aiTimer = setTimeout(() => {
-    store.updateGame(game.id, { state: applyMove(game.state, chooseMove(game.state, game.level)) });
+    const move = chooseMove(game.state, game.level);
+    store.updateGame(game.id, { state: applyMove(game.state, move), playedAt: Date.now() });
     show();
   }, hops * HOP_MS + AI_PAUSE);
 }
@@ -184,11 +185,13 @@ function connect(game) {
 
 // Copies what the server says about a room into my saved game.
 function syncGame(id, room) {
-  store.updateGame(id, { state: room.state, players: room.players, me: room.you });
+  store.updateGame(id, { state: room.state, players: room.players, me: room.you, playedAt: room.playedAt });
 }
 
-// Asks the server about my other online games, to know where it is my turn.
+// Brings the list of games up to date: the times shown in it and, asking the server
+// about my other online games, where it is my turn.
 function refreshGames() {
+  show();
   if (!online.available) return;
   const open = store.currentGame();
   store.games()

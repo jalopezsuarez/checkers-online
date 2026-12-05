@@ -35,6 +35,11 @@ const TEXTS = {
     winnerIs: 'Gana {name}',
     draw: 'Tablas',
     spectator: 'Espectador',
+    lastMove: 'Última jugada: {when}',
+    justNow: 'ahora mismo',
+    minutesAgo: 'hace {n} min',
+    hoursAgo: 'hace {n} h',
+    daysAgo: 'hace {n} d',
     share: 'Compartir enlace',
     remove: 'Borrar',
     confirmRemove: '¿Borrar?',
@@ -77,6 +82,11 @@ const TEXTS = {
     winnerIs: '{name} wins',
     draw: 'Draw',
     spectator: 'Spectator',
+    lastMove: 'Last move: {when}',
+    justNow: 'just now',
+    minutesAgo: '{n} min ago',
+    hoursAgo: '{n} h ago',
+    daysAgo: '{n} d ago',
     share: 'Share link',
     remove: 'Delete',
     confirmRemove: 'Delete?',
@@ -92,6 +102,18 @@ export const language = /^es\b/i.test(navigator.language || '') ? 'es' : 'en';
 export function t(key, values) {
   const text = TEXTS[language][key] || key;
   return text.replace(/\{(\w+)\}/g, (match, name) => (values && values[name] != null ? values[name] : match));
+}
+
+// How long ago a moment was: minutes, hours and days at first, then the date.
+export function timeAgo(time) {
+  const minutes = Math.floor((Date.now() - time) / 60000);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  if (minutes < 1) return t('justNow');
+  if (hours < 1) return t('minutesAgo', { n: minutes });
+  if (days < 1) return t('hoursAgo', { n: hours });
+  if (days < 7) return t('daysAgo', { n: days });
+  return new Date(time).toLocaleDateString(language, { day: 'numeric', month: 'short' });
 }
 
 // Fills in the static markup: data-i18n sets the text, data-i18n-label the accessible name,

@@ -14,7 +14,8 @@ const CLOSE_GONE = 4004;
 export class GameRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    // room = { state, players: { w: { id, alias }, b: { id, alias } | null } }
+    // room = { state, playedAt, players: { w: { id, alias }, b: { id, alias } | null } }
+    // playedAt is the time of the last move (ms since 1970), null before the first one.
     this.room = ctx.storage.kv.get(STORAGE_KEY) || null;
     // Keep-alive pings are answered without waking the object up.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
@@ -32,6 +33,7 @@ export class GameRoom extends DurableObject {
     };
     return {
       state: this.room.state,
+      playedAt: this.room.playedAt || null,
       players: { w: describe(WHITE), b: describe(BLACK) },
       you: this.seatOf(playerId),
     };
@@ -58,7 +60,7 @@ export class GameRoom extends DurableObject {
     this.ctx.acceptWebSocket(server);
 
     if (!this.room && playerId && params.get('create') === '1') {
-      this.room = { state: newGame(), players: { w: { id: playerId, alias }, b: null } };
+      this.room = { state: newGame(), playedAt: null, players: { w: { id: playerId, alias }, b: null } };
     }
     if (!this.room) {
       dismiss(server);
@@ -83,6 +85,7 @@ export class GameRoom extends DurableObject {
       const move = state.turn === seat ? findMove(state, message.from, message.path) : null;
       if (!move) return this.send(socket); // out of sync: show that client the real board
       this.room.state = applyMove(state, move);
+      this.room.playedAt = Date.now();
       this.commit();
     } else if (message.type === 'alias') {
       this.room.players[seat].alias = cleanAlias(message.alias);

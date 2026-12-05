@@ -1,7 +1,8 @@
 // Everything the app remembers lives in one localStorage entry:
 // who I am, how the app looks and the list of my games.
 //
-// A game is { id, mode: 'ai' | 'online', level, host, me, players, state, updatedAt }.
+// A game is { id, mode: 'ai' | 'online', level, host, me, players, state, playedAt, updatedAt }:
+// playedAt is when the last move was made, updatedAt orders the list.
 
 const STORAGE_KEY = 'checkers-online';
 const ID_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -57,7 +58,7 @@ export function setCurrent(id) {
 }
 
 export function addGame(fields) {
-  const added = Object.assign({ updatedAt: Date.now() }, fields);
+  const added = Object.assign({ playedAt: null, updatedAt: Date.now() }, fields);
   data.games.push(added);
   save();
   return added;

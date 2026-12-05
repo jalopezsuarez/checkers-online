@@ -2,7 +2,7 @@
 
 import { LEVEL_NAMES } from './ai.js';
 import { DRAW, WHITE, opponent } from './engine.js';
-import { t } from './i18n.js';
+import { t, timeAgo } from './i18n.js';
 import { BOARDS } from './store.js';
 
 const TOAST_MS = 2200;
@@ -159,6 +159,8 @@ export function showGames(games, currentId) {
     const text = element('span', 'game__text');
     text.appendChild(element('strong', '', gameTitle(game)));
     text.appendChild(element('small', '', statusText(game)));
+    const playedAt = lastMoveTime(game);
+    if (playedAt) text.appendChild(element('small', '', t('lastMove', { when: timeAgo(playedAt) })));
     open.appendChild(element('i', 'game__mark'));
     open.appendChild(text);
     open.setAttribute('data-action', 'open');
@@ -168,6 +170,12 @@ export function showGames(games, currentId) {
     item.appendChild(iconButton('remove'));
     list.appendChild(item);
   });
+}
+
+// When the last move was made; games saved before this was recorded fall back to
+// the last time their board changed on this device.
+function lastMoveTime(game) {
+  return game.playedAt || (game.state.lastMove ? game.updatedAt : null);
 }
 
 function gameTitle(game) {
