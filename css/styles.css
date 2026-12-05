@@ -121,7 +121,7 @@ svg {
   display: none !important;
 }
 
-/* ---------- Stage: the board and its two captions ------------------------- */
+/* ---------- Stage: the board and the caption below it --------------------- */
 
 .stage {
   position: absolute;
@@ -154,8 +154,17 @@ svg {
 }
 
 .caption__text--quiet {
+  flex: none;
   color: var(--muted);
   font-weight: 500;
+}
+
+.caption__text + .caption__text {
+  margin-left: 10px;
+}
+
+.caption__text:empty {
+  display: none;
 }
 
 .caption__text.is-action {

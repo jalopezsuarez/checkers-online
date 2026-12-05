@@ -1,4 +1,4 @@
-// Everything around the board: captions, the two sheets (games and settings) and toasts.
+// Everything around the board: the caption, the two sheets (games and settings) and toasts.
 
 import { LEVEL_NAMES } from './ai.js';
 import { DRAW, WHITE, opponent } from './engine.js';
@@ -63,7 +63,7 @@ export function init(handlers) {
   });
 }
 
-// --- Captions around the board ----------------------------------------------
+// --- Caption below the board --------------------------------------------------
 
 // Shows who I am playing against, whose turn it is and how the game stands.
 export function showGame(game, connected) {
@@ -78,7 +78,7 @@ export function showGame(game, connected) {
     rival.classList.add('is-action');
     rival.innerHTML = ICONS.share;
     rival.appendChild(document.createTextNode(t('invite')));
-  } else {
+  } else if (game.me) { // spectators only get the status line
     if (game.mode === 'online' && game.players[top]) {
       rival.appendChild(element('i', 'presence' + (game.players[top].online ? ' is-online' : '')));
     }
@@ -107,8 +107,9 @@ function statusText(game, connected) {
   if (state.winner) return t('winnerIs', { name: seatName(game, state.winner) });
   if (waiting) return t('waiting');
   if (state.turn === game.me) return t('yourTurn');
-  const name = game.mode === 'ai' ? t('ai') : seatName(game, state.turn) || t('opponent');
-  return (game.me ? '' : t('spectator') + ' · ') + t('turnOf', { name });
+  if (game.mode === 'ai') return t('thinking');
+  if (game.me) return t('theirTurn');
+  return t('spectator') + ' · ' + t('turnOf', { name: seatName(game, state.turn) });
 }
 
 // True when the game is only waiting for my move.
